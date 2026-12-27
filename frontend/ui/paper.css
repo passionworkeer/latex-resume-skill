@@ -3,52 +3,44 @@
 
 #editor-host,.preview-wrap{scrollbar-gutter:stable;overflow:auto;padding:22px}
 .resume-paper{width:210mm;min-width:210mm;max-width:none;min-height:297mm;height:auto;padding:var(--page-top) var(--page-right) var(--page-bottom) var(--page-left);margin:0 auto;background:#fff;font-family:ResumeNoto,sans-serif;font-size:var(--body-size);line-height:var(--body-line);font-weight:400;font-kerning:none;font-variant-ligatures:none;color:var(--body-color);overflow-wrap:normal;word-break:normal;text-align:justify;box-shadow:0 2px 12px #24334c16}
+#editor-host[data-paper=letter] .paper-sheet,#editor-host[data-paper=letter] .resume-paper{width:215.9mm;min-width:215.9mm}
+#editor-host[data-paper=letter] .paper-sheet{min-height:279.4mm}
 .resume-paper h1{font-size:var(--name-size);line-height:var(--name-line);font-weight:700;text-align:center;color:var(--strong-color);margin:0 0 calc(2 * var(--tex-pt));padding:0}
 .resume-paper .paper-contact{column-span:all;text-align:center;margin:0 0 calc(2 * var(--tex-pt))}
 .resume-paper .paper-name{column-span:all}
-.resume-paper h2{font-size:calc(12 * var(--tex-pt));line-height:calc(16 * var(--tex-pt));font-weight:700;color:#000;margin:var(--section-before) 0 var(--section-after);padding:0;border-bottom:calc(.5 * var(--tex-pt)) solid currentColor;break-after:avoid}
+.resume-paper h2{font-size:var(--section-size);line-height:var(--section-line);font-weight:700;color:#000;margin:var(--section-before) 0 var(--section-after);padding:0;border-bottom:calc(.5 * var(--tex-pt)) solid currentColor;break-after:avoid}
 .resume-paper p{margin:0;min-height:0}
 .resume-paper strong{color:var(--strong-color);font-weight:700}.resume-paper a{color:var(--link-color)}
 .resume-paper ul{margin:0;padding:0 0 0 1.35em;list-style-type:disc}.resume-paper li{margin:0 0 calc(1.5 * var(--tex-pt));padding:0}.resume-paper li:last-child{margin-bottom:0}.resume-paper li p{margin:0}
 .resume-entry{display:flex;align-items:baseline;gap:calc(8 * var(--tex-pt));flex-wrap:wrap;margin:var(--entry-before) 0 0;font-size:inherit;line-height:inherit;font-weight:400;color:inherit;break-after:avoid}
-.resume-entry-field{min-height:0;min-width:1px}.resume-entry-field:first-child{font-weight:700;color:var(--strong-color)}.resume-entry-field:last-child{margin-left:auto;text-align:right;font-size:inherit;font-weight:400}
+.resume-entry-field{min-height:0;min-width:1px}.resume-entry-field:first-child{font-weight:700;color:var(--strong-color)}.resume-entry-field:last-child{margin-left:auto;text-align:right;font-size:inherit;font-weight:400;color:var(--muted-color,var(--body-color))}
 .resume-logo{display:inline-block;vertical-align:calc(-1.5 * var(--tex-pt));object-fit:contain;max-width:none;margin:0 calc(3 * var(--tex-pt)) 0 0;padding:0}
 #editor-host[data-template=minimal] .resume-paper h2{font-weight:700;border-color:currentColor}
 #editor-host[data-template=minimal] .resume-entry{gap:0;display:grid;grid-template-columns:1fr auto}
 #editor-host[data-template=minimal] .resume-entry-field:first-child{grid-column:1/-1}
-#editor-host[data-template=two-column] .resume-paper{column-count:2;column-gap:8mm;column-rule:calc(.3 * var(--tex-pt)) solid #000;column-fill:balance}
+#editor-host[data-template=two-column] .resume-paper{column-count:2;column-gap:8mm;column-rule:calc(.35 * var(--tex-pt)) solid color-mix(in srgb,var(--strong-color) 28%,white);column-fill:balance}
 #editor-host[data-template=two-column] .resume-paper h2,#editor-host[data-template=two-column] .resume-paper h1{color:var(--strong-color);border-color:var(--strong-color)}
 #editor-host[data-template=two-column] .paper-column-start{break-before:column}
 #editor-host[data-template=two-column] .resume-entry{display:block}
 #editor-host[data-template=two-column] .resume-entry-field:last-child{margin:0;text-align:left;font-size:calc(9 * var(--tex-pt));line-height:calc(11 * var(--tex-pt))}
 .preview-wrap figure{max-width:none}.editing-hint,.preview-caption{min-height:33px}
-
-
 .paper-sheet{width:210mm;min-width:210mm;min-height:297mm;margin:0 auto;background:white;box-shadow:0 2px 12px #24334c16}.paper-sheet .resume-paper{min-height:0;margin:0;box-shadow:none}
-
-
-
 .preview-wrap figure img{aspect-ratio:210/297}
-
+#editor-host[data-paper=letter] ~ .panel .preview-wrap figure img{aspect-ratio:215.9/279.4}
 #editor-host[data-header-align=left] .resume-paper h1,#editor-host[data-header-align=left] .paper-contact{text-align:left}
-.resume-paper h2{font-size:var(--section-size);line-height:var(--section-line)}
 #editor-host[data-section-style=plain] .resume-paper h2{border:0}
-#editor-host[data-section-style=band] .resume-paper h2{border:0;background:color-mix(in srgb,var(--strong-color) 9%,white);color:var(--strong-color);padding:calc(3 * var(--tex-pt))}
+#editor-host[data-section-style=band] .resume-paper h2{border:0;border-left:calc(2 * var(--tex-pt)) solid var(--strong-color);background:color-mix(in srgb,var(--strong-color) 8%,white);color:var(--strong-color);padding:calc(3 * var(--tex-pt)) calc(5 * var(--tex-pt))}
 #editor-host[data-template=compact] .resume-entry,#editor-host[data-template=modern] .resume-entry{gap:0;display:grid;grid-template-columns:minmax(0,1fr) auto}
 #editor-host[data-template=compact] .resume-entry-field:first-child,#editor-host[data-template=modern] .resume-entry-field:first-child{grid-column:1/-1}
-
 #editor-host[data-template=two-column] .resume-paper:not(:has(.paper-column-start)){column-count:1;column-rule:none}
-
 @font-face{font-family:ResumeTermes;src:url('/assets/serif-fonts/texgyretermes-regular.otf') format('opentype');font-weight:400;font-display:swap}
 @font-face{font-family:ResumeTermes;src:url('/assets/serif-fonts/texgyretermes-bold.otf') format('opentype');font-weight:700;font-display:swap}
 #editor-host[data-font-family=serif] .resume-paper{font-family:ResumeTermes,ResumeNoto,serif}
 #editor-host[data-header-align=right] .resume-paper h1,#editor-host[data-header-align=right] .paper-contact{text-align:right}
 #editor-host[data-section-style=double] .resume-paper h2{border-bottom:calc(2.5 * var(--tex-pt)) double var(--strong-color);color:var(--strong-color)}
-#editor-host[data-section-style=accent] .resume-paper h2{border-bottom:0;border-left:calc(2 * var(--tex-pt)) solid var(--strong-color);padding-left:calc(6 * var(--tex-pt));color:var(--strong-color)}
+#editor-host[data-section-style=accent] .resume-paper h2{border-bottom:0;border-left:calc(2.2 * var(--tex-pt)) solid var(--strong-color);padding-left:calc(6 * var(--tex-pt));color:var(--strong-color)}
 #editor-host[data-entry-style=stacked] .resume-entry,#editor-host[data-entry-style=ruled] .resume-entry{gap:0;display:grid;grid-template-columns:minmax(0,1fr) auto}
 #editor-host[data-entry-style=stacked] .resume-entry-field:first-child,#editor-host[data-entry-style=ruled] .resume-entry-field:first-child{grid-column:1/-1}
-#editor-host[data-entry-style=ruled] .resume-entry{border-bottom:calc(.2 * var(--tex-pt)) solid color-mix(in srgb,var(--strong-color) 25%,white);padding-bottom:calc(2 * var(--tex-pt))}
-
+#editor-host[data-entry-style=ruled] .resume-entry{border-bottom:calc(.3 * var(--tex-pt)) solid color-mix(in srgb,var(--strong-color) 22%,white);padding-bottom:calc(2 * var(--tex-pt))}
 #editor-host[data-list-align=left] .resume-paper li{text-align:left}
-
 .resume-paper{outline:none!important}.resume-paper a{text-decoration:none}.resume-paper ::selection{background:#cce3ff}.resume-logo{cursor:pointer}.resume-logo.ProseMirror-selectednode{outline:2px solid #006eff;outline-offset:3px}

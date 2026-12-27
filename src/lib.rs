@@ -3,6 +3,7 @@ pub mod fonts;
 pub mod init;
 pub mod logos;
 pub mod markdown;
+pub mod preview;
 pub mod setup;
 pub mod skill;
 pub mod templates;

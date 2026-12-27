@@ -7,7 +7,7 @@ mountShell(document.getElementById('app'));
 import { applyTemplate, fitPapers } from './layout.js';
 import { currentArtifact, validSettings } from './state.js';
 const $ = id => document.getElementById(id);
-let editor, token='', value='', revision=0, saved=-1, rendered=-1, busy=false, last=null, timer, ticker, started=0, logos=[], templates=[], templateId='classic', sourceName='resume.md';
+let editor, token='', value='', revision=0, saved=-1, rendered=-1, busy=false, last=null, timer, ticker, started=0, logos=[], templates=[], templateId='classic', paper='a4', sourceName='resume.md';
 function error(message, log='') { $('error-box').hidden=false; $('error-message').textContent=message; $('error-log').textContent=log; }
 const richControls=['bold-button','undo-button','redo-button','link-button','logo-toggle','selection-size','add-block'];
 function mountEditor(source) {
@@ -21,15 +21,15 @@ function recoverSource(source,message) {
  $('recovery-source').value=source;$('recovery-reason').textContent=message;
  for(const id of richControls)$(id).disabled=true;
 }
-function current() { return currentArtifact({revision,rendered,busy,last,templateId}); }
+function current() { return currentArtifact({revision,rendered,busy,last,templateId,paper}); }
 function status() {
  $('save-state').textContent=saved===revision?'已保存':'正在保存…';
  $('preview-state').textContent=busy?`正在更新 · ${Math.floor((performance.now()-started)/1000)} 秒`:current()?'已同步':last?'等待更新':'准备预览';
  $('export-pdf').disabled=$('export-png').disabled=!current();$('build-button').disabled=!token||busy;
 }
 function changed() { revision++;$('error-box').hidden=true;status();clearTimeout(timer);timer=setTimeout(sync,650); }
-function applyPaperStyle() { $('editor-host').dataset.template=templateId;applyTemplate($('editor-host'),templates.find(t=>t.id===templateId)?.layout,Number($('font-size').value));scale(); }
-function scale() {fitPapers($('editor-host'),$('preview-host'),$('zoom').value);}
+function applyPaperStyle() { $('editor-host').dataset.template=templateId;applyTemplate($('editor-host'),templates.find(t=>t.id===templateId)?.layout,Number($('font-size').value),paper);scale(); }
+function scale() {fitPapers($('editor-host'),$('preview-host'),$('zoom').value,paper);}
 function showPages(result) {
  const fragment=document.createDocumentFragment();result.previews.forEach((url,i)=>{const figure=document.createElement('figure'),img=document.createElement('img'),caption=document.createElement('figcaption');img.onload=()=>{if($('linked-scroll').checked)$('preview-host').parentElement.scrollTop=$('editor-host').scrollTop;};img.src=url;img.alt=`简历第 ${i+1} 页`;caption.textContent=`第 ${i+1} 页 / 共 ${result.previews.length} 页`;figure.append(img,caption);fragment.append(figure);});
  $('preview-host').replaceChildren(fragment);$('page-count').textContent=`${result.previews.length} 页`;scale();if($('linked-scroll').checked)$('preview-host').parentElement.scrollTop=$('editor-host').scrollTop;
@@ -37,7 +37,7 @@ function showPages(result) {
 async function sync() {
  clearTimeout(timer);if(!token||busy)return;
  if(editor?.editor?.view?.composing){timer=setTimeout(sync,200);return;}
- const settings={pages:Number($('pages').value),font_size:Number($('font-size').value),template_id:templateId};
+ const settings={pages:Number($('pages').value),font_size:Number($('font-size').value),template_id:templateId,paper};
  if(!validSettings(settings)){error('全文字号需为 8–18 pt，步进 0.5；预期页数需为 1–20 的整数。');return;}
  const requested=revision,snapshot=value;busy=true;rendered=-1;started=performance.now();ticker=setInterval(status,1000);$('error-box').hidden=true;status();
  try {
@@ -61,21 +61,28 @@ $('editor-host').addEventListener('scroll',()=>linkScroll($('editor-host'),$('pr
 $('preview-host').parentElement.addEventListener('scroll',()=>linkScroll($('preview-host').parentElement,$('editor-host')));
 $('build-button').onclick=sync;$('pages').oninput=changed;$('zoom').onchange=scale;
 $('font-size').onchange=()=>{applyPaperStyle();changed();};
-const financeIds=new Set(['investment-banking','quant-research','quant-developer','asset-management','risk-analytics','trading','equity-research','private-equity']);
+$('paper-size').onchange=()=>{paper=$('paper-size').value;applyPaperStyle();changed();};
 let templateFilter='all';
 let thumbnailLanguage='zh';
+const categoryTabs=['all','finance','academic','general'];
+const categoryNames={all:'全部模板',finance:'金融量化',academic:'学术研究',general:'通用工程'};
 function renderTemplates(){
- const shown=templates.filter(t=>templateFilter==='all'||(templateFilter==='finance')===financeIds.has(t.id));
+ const counts={all:templates.length,finance:0,academic:0,general:0};
+ for(const t of templates){const c=t.category||'general';if(c in counts)counts[c]++;}
+ for(const id of categoryTabs){
+  const btn=$(`template-filter-${id}`);
+  if(btn){btn.querySelector('span').textContent=`${categoryNames[id]} · ${counts[id]}`;btn.setAttribute('aria-pressed',String(id===templateFilter));}
+ }
+ const shown=templates.filter(t=>templateFilter==='all'||(t.category||'general')===templateFilter);
  $('template-grid').replaceChildren(...shown.map(template=>templateCard(template,template.id===templateId,()=>{
   if(template.id!==templateId){templateId=template.id;renderTemplates();applyPaperStyle();changed();}
   $('template-dialog').close();
  },thumbnailLanguage)));
  $('template-name').textContent=templates.find(t=>t.id===templateId)?.name||templateId;
- for(const id of ['all','finance','general'])$(`template-filter-${id}`).setAttribute('aria-pressed',String(id===templateFilter));
 }
 $('template-language').onchange=()=>{thumbnailLanguage=$('template-language').value;renderTemplates();};
-for(const id of ['all','finance','general'])$(`template-filter-${id}`).onclick=()=>{templateFilter=id;renderTemplates();};
-$('template-button').onclick=()=>{templateFilter=financeIds.has(templateId)?'finance':'all';renderTemplates();$('template-dialog').showModal();};$('template-close').onclick=()=>$('template-dialog').close();
+for(const id of categoryTabs)$(`template-filter-${id}`).onclick=()=>{templateFilter=id;renderTemplates();};
+$('template-button').onclick=()=>{const active=templates.find(t=>t.id===templateId);templateFilter=active?.category||'all';renderTemplates();$('template-dialog').showModal();};$('template-close').onclick=()=>$('template-dialog').close();
 $('open-button').onclick=()=>$('file-input').click();
 $('file-input').onchange=async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>200000)throw new Error('文件超过 200 KB，请精简后导入。');const text=await file.text();mountEditor(text);value=text;sourceName=file.name;$('document-name').textContent=sourceName;applyPaperStyle();changed();}catch(e){error('无法导入这份文件，当前内容已保留。',e.message);}event.target.value='';};
 $('recovery-source').oninput=()=>{value=$('recovery-source').value;changed();};
@@ -109,16 +116,15 @@ $('selection-size').onchange=()=>command(()=>editor.setFontSize($('selection-siz
 $('logo-size').onchange=()=>command(()=>editor.setLogoSize(Number($('logo-size').value)));
 $('logo-size').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
 $('add-block').onchange=()=>{if($('add-block').value)command(()=>editor.insertBlock($('add-block').value));$('add-block').value='';};
-// Keep the editor's selection while toolbar buttons are clicked.
 for(const id of ['bold-button','undo-button','redo-button','link-button','logo-toggle'])$(id).onmousedown=e=>e.preventDefault();
 window.addEventListener('beforeunload',e=>{if(token&&saved!==revision){e.preventDefault();e.returnValue='';}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();sync();}});
 function selection(info){$('bold-button').setAttribute('aria-pressed',String(!!info.bold));$('link-button').setAttribute('aria-pressed',String(!!info.isLink));$('selection-size').value=info.fontSize?String(info.fontSize):'';$('logo-size').disabled=!info.isLogo;$('logo-size').value=String(info.logoSize||16);$('selection-hint').textContent=info.isLogo?'已选中图标，可调整大小':'选中文字设置格式；点击图标可调整大小';}
-(async()=>{try{const response=await fetch('/api/session');if(!response.ok)throw new Error('无法连接本机编辑服务');const session=await response.json();token=session.token;value=session.source;sourceName=session.source_name;$('document-name').textContent=sourceName;logos=session.logos||[];templates=session.templates||[];templateId=session.template_id||'classic';saved=revision;$('download-source').disabled=false;
+(async()=>{try{const response=await fetch('/api/session');if(!response.ok)throw new Error('无法连接本机编辑服务');const session=await response.json();token=session.token;value=session.source;sourceName=session.source_name;$('document-name').textContent=sourceName;logos=session.logos||[];templates=session.templates||[];templateId=session.template_id||'classic';paper=session.paper||'a4';saved=revision;$('download-source').disabled=false;
  if(!templates.some(t=>t.id===templateId))throw new Error('模板目录不匹配，请重启编辑服务。');
- $('pages').value=session.default_pages||1;$('font-size').value=session.font_size||10.5;
+ $('pages').value=session.default_pages||1;$('font-size').value=session.font_size||10.5;$('paper-size').value=paper;
  try{mountEditor(value);}catch(e){recoverSource(value,e.message);}
- for(const id of ['open-button','template-button','font-size'])$(id).disabled=false;
+ for(const id of ['open-button','template-button','font-size','paper-size'])$(id).disabled=false;
  renderTemplates();renderLogos();applyPaperStyle();
  const sizing=new ResizeObserver(scale);sizing.observe($('editor-host'));sizing.observe($('preview-host').parentElement);
  document.fonts.ready.then(scale);status();sync();

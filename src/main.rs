@@ -11,6 +11,7 @@ use latex_resume::build::{
 use latex_resume::init::init_workspace;
 use latex_resume::logos::{add_custom_logo, known_logo_ids, load_catalogue};
 use latex_resume::markdown::{convert_markdown, lint_markdown};
+use latex_resume::preview::run_preview_server;
 use latex_resume::setup::{diagnose, ensure_engine, ensure_fonts, fetch_school_logos};
 use latex_resume::skill::resolve_skill_dir;
 use latex_resume::templates::{PaperSize, get_template, load_registry, sync_template_files};
@@ -130,6 +131,24 @@ enum Commands {
         /// Fail if the PDF contains any embedded raster images (used for image-reconstruction verification)
         #[arg(long)]
         forbid_raster_images: bool,
+    },
+
+    /// Launch the local visual Tiptap resume editor backed by in-process Rust build & verification
+    Preview {
+        #[arg(long, default_value = "private/editor")]
+        workspace: PathBuf,
+        #[arg(long)]
+        source: Option<PathBuf>,
+        #[arg(long, default_value_t = 1)]
+        pages: usize,
+        #[arg(long, default_value_t = 8765)]
+        port: u16,
+        #[arg(long)]
+        no_open: bool,
+        #[arg(long, default_value = "auto")]
+        engine: String,
+        #[arg(long, default_value = ".")]
+        tool_workspace: PathBuf,
     },
 
     /// List registered resume templates (text or JSON)
@@ -340,6 +359,29 @@ fn run() -> Result<i32, String> {
             println!("{json}");
             Ok(if rep.passed { 0 } else { 1 })
         }
+        Commands::Preview {
+            workspace,
+            source,
+            pages,
+            port,
+            no_open,
+            engine,
+            tool_workspace,
+        } => {
+            let tool_ws = tool_workspace.canonicalize().unwrap_or(tool_workspace);
+            run_preview_server(
+                skill_dir,
+                tool_ws,
+                &workspace,
+                source.as_deref(),
+                pages,
+                port,
+                no_open,
+                EngineChoice::parse(&engine)?,
+                None,
+            )?;
+            Ok(0)
+        }
         Commands::Templates { json, category } => {
             let mut list = load_registry(&skill_dir)?;
             if let Some(cat) = category {
@@ -390,10 +432,7 @@ fn run() -> Result<i32, String> {
         }
         Commands::AddLogo { file, id, name: _ } => {
             let (slug, dest) = add_custom_logo(&skill_dir, &file, id.as_deref())?;
-            println!(
-                "Successfully installed custom logo: {slug} -> {}",
-                dest.display()
-            );
+            println!("Successfully installed custom logo: {slug} -> {}", dest.display());
             println!("You can now use ![logo:{slug}] in your resume Markdown.");
             Ok(0)
         }
