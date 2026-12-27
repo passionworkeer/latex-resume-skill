@@ -90,3 +90,23 @@
 - 中文、量化、局部样式共 60 页逐套视觉复核，缩略图均由实际 PDF 渲染。修复部分模板长英文要点的溢出，同时同步网页列表对齐方式。
 - Python 64 项（含 20 套头像真实编译）、前端 21 项测试通过，skill 校验通过。外部普通 Chrome 实测 20 套模板列表、经典切换量化研究、正文保留、衬线字体双侧预览、单页 PDF 下载和刷新恢复；扩展点击超时后，通过同一 Chrome 原生界面完成操作。效果图 output/editor-release-v060/browser-quant.png。全部模板选择、持久化与编译绑定另由自动化测试覆盖。
 - 发布时的三平台 CI 状态以对应提交的 GitHub Actions 和 Release 说明为准。
+
+## v0.7.0 — 纯 Rust 核心引擎、声明式模板与 Skill 规范化
+
+验证日期：2026-12-27。本地环境：macOS ARM64、Rust 1.99.1（MSRV 1.92）、Tectonic 0.17.0、Node 22、Python 3.13（仅标准库）。
+
+- **纯 Rust 核心与零 `.venv`**：发布编译产物 `target/release/latex-resume`（stripped）约 8.7 MB；通过 `cargo metadata` 核对全部依赖均为宽松开源许可（MIT / Apache-2.0 / BSD / ISC / Zlib / Unicode-3.0 / CDLA-Permissive-2.0），彻底移除 Python `.venv` 与 AGPL-3.0 `PyMuPDF`。
+- **纯 Rust 字体实例化**：`latex-resume setup` 在本机由 `NotoSansSC-Variable.ttf` 生成静态 Regular / Bold（400 / 700）并完成 GPOS PairPos/SinglePos 变体字距实例化、精确 `hmtx.lsb` 与 7 处标点独立 GID 克隆（CPU 约 0.8 s）。
+- **自动化测试**：
+  - `cargo clippy --all-targets -- -D warnings`：0 警告、0 错误。
+  - `cargo test --release`：11/11 通过（涵盖 Markdown 解析/转义/校验、20 套模板同步、SVG 安全校验与 `svg2pdf` 矢量转换、PDF 验证与越界检查、超时进程组清理、字体标点独立 GID、本地 HTTP 编辑器安全边界、`init` 脚手架）。
+  - `python3 -m unittest discover -s tests -v`：5/5 零外部依赖标准库兼容转发层测试通过。
+  - `npm ci && npm run build && npm test`：22/22 前端与纸张布局测试通过，预构建包与源码完全一致。
+- **全量模板与样例验证**：
+  - 20 套模板 × 5 套公开样例（`zh`、`en`、`styles`、`quant`、`quant-zh`）共 100 份真实 PDF 全部通过全文逐字比对、单页、字形边界、TeX 日志无告警与 0 嵌入式位图检查（记录见 `examples/templates/validation-v0.7.0.json`），40 张缩略图均由实际 PDF 渲染更新。
+  - `example-logos.md` 真实编译与纯 Rust `svg2pdf` 矢量嵌入验证通过（164/164 字符、0 嵌入式位图），US Letter（`--paper letter`）烟测通过。
+  - `scripts/validate-image-reconstruction.py` 的 `original`（789/789）与 `edited`（965/965）两份图片复刻样例均 0 告警、0 越界、0 嵌入式位图通过。
+  - 本地 `latex-resume preview` 实测 `GET /api/session`、`POST /api/build`、`GET /builds/.../resume.pdf`、`GET /builds/.../previews.zip` 全链路返回 200 且 PDF / ZIP 校验通过。
+- **视觉复核**：人工检查了刷新后的公开交付图（`examples/example-{zh,en,logos}.png`）、`minimal` / `two-column` 中英文整页渲染、带头像与 `band`/`double` 节标题样式及新版缩略图，均无截断、重叠或字距异常。
+- **范围说明**：以上为本机 macOS ARM64 实测结果；Ubuntu / macOS / Windows 三平台 GitHub Actions 结果以对应 PR / 提交的云端运行记录为准。
+
