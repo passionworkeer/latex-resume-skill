@@ -7,9 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
 ### Added
-- 开源社区治理文档：`CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、`CHANGELOG.md`。
-- GitHub 协作模板与自动化：YAML Issue Forms（Bug / Feature RFC / Template Proposal）、PR 模板、`CODEOWNERS` 与 `dependabot.yml`。
+- **纯 Rust 核心引擎（`latex-resume`，MSRV 1.92）**：单一轻量原生二进制（stripped 约 8.7 MB，100% 宽松开源许可），提供 `doctor`、`setup`、`init`、`lint`、`build`、`verify`、`preview`、`templates`、`logos`、`add-logo`、`fetch-school-logos`、`sync-templates`、`thumbnail` 子命令。
+- 纯 Rust PDF 文本/字形边界校验与 PNG / 缩略图光栅化（`hayro` / `hayro-interpret`）、SVG 安全白名单校验与矢量转 PDF（`svg2pdf`）、可变字体静态实例化（`skrifa` / `read-fonts`，含 GPOS 变体字距与 7 处标点独立 GID 克隆）及同进程本地预览 HTTP 服务（`tiny_http`）。
+- 20 套模板单一声明式注册表 `skills/latex-resume/assets/templates/registry.json` 与幂等生成器 `sync-templates`，支持 `--paper a4|letter` 纸张切换与前端分类筛选（金融量化 / 学术研究 / 通用工程）。
+- 开源社区治理文档与自动化：`CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、`CHANGELOG.md`、YAML Issue Forms、PR 模板、`CODEOWNERS` 与 `dependabot.yml`。
+
+### Changed
+- 优化全系列 20 套模板排版细节：三级色彩层级、中英文微距 `\CJKsetecglue`、无边框 PDF 元数据、贴边 `band` 节标题强调条、淡色双栏分隔线与 0.4pt 头像边框；刷新全部 40 张实测 PDF 缩略图与公开虚构样例。
+- 重构 `SKILL.md` 为模式路由表、6 步生命周期与交付门禁清单，完善 `references/`（含 STAR/XYZ 与 JD 对齐规范）。
+- `skills/latex-resume/scripts/*.py` 精简为零外部依赖的 Python 标准库转发脚本，自动调用 `latex-resume` 二进制。
+- GitHub Actions 升级为 Ubuntu / macOS / Windows 三平台纯 Rust 校验与全量 20×5 模板验证流水线。
+
+### Removed
+- 移除 `skills/latex-resume/requirements.txt`、Python `.venv`、AGPL-3.0 `PyMuPDF`、`pdfplumber`、`fontTools` 依赖及旧版 `collection.json` 与耦合单测。
 
 ## [0.6.2] - 2026-10-25
 
@@ -63,7 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - 首个可验证的 LaTeX 简历 Agent Skill，支持中英文 Markdown 编译、全文逐字校验、字形越界检查与逐页 PNG 渲染。
 
-[Unreleased]: https://github.com/passionworkeer/latex-resume-skill/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/passionworkeer/latex-resume-skill/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/passionworkeer/latex-resume-skill/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/passionworkeer/latex-resume-skill/releases/tag/v0.6.2
 [0.6.1]: https://github.com/passionworkeer/latex-resume-skill/releases/tag/v0.6.1
 [0.6.0]: https://github.com/passionworkeer/latex-resume-skill/releases/tag/v0.6.0

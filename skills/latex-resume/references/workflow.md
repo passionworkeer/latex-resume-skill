@@ -2,70 +2,78 @@
 
 ## 1. Preserve inputs and choose authority
 
-Keep supplied originals and a timestamped snapshot of current source, layout, assets, and PDF before overwriting a draft. Use the repository's ignored private/output directories, or another explicitly private workspace. Inspect Git status and ignore rules before staging anything; the public repository should contain fictional examples and reusable machinery.
+Keep supplied originals and a timestamped snapshot of current source, layout, assets, and PDF before overwriting a draft. Use the repository's ignored `private/` and `output/` directories, or scaffold a fresh workspace via:
 
-For the bundled flow, Markdown is content authority and the template/generator is layout authority. Generated TeX is useful for diagnosis; make durable fixes in its upstream source. A custom reconstruction may instead use hand-authored TeX as authority. Record that choice so a later build cannot overwrite it. Preserve related font files and licenses.
+```sh
+./target/release/latex-resume init --dir private/candidate --lang zh --template classic --paper a4
+```
+
+Inspect Git status and ignore rules before staging anything; the public repository contains only fictional examples and reusable machinery.
+
+For the bundled flow, Markdown (`resume.md`) is content authority and `assets/templates/registry.json` is layout authority. Generated `resume.tex` is useful for diagnosis and standalone archiving; make durable edits upstream. For a custom image reconstruction, keep hand-authored `main.tex` authoritative and never run `latex-resume build` over it.
 
 ## 2. Prepare dependencies
 
-Run from the repository root:
-
 ```sh
-python3 skills/latex-resume/scripts/setup.py --check
-python3 skills/latex-resume/scripts/setup.py
+./target/release/latex-resume doctor
+./target/release/latex-resume setup
 ```
 
-The normal setup installs missing Python dependencies in `.venv`, supplies fonts, and installs a user-local Tectonic compiler when needed. Reuse existing healthy tools. `--check` diagnoses availability without installing. If Python or system packages are missing, follow [environment.md](environment.md) to install them within the environment's permissions; do not invoke elevated privileges without the required approval. Read the actual script diagnostics and `--help` for platform limitations.
+`doctor` reports structured JSON readiness (TeX engine, static Noto Sans SC fonts, template count, logo count). `setup` installs missing user-local Tectonic and builds static Regular/Bold Noto fonts in pure Rust — zero `.venv`, zero `pip`, zero `PyMuPDF`. See [environment.md](environment.md) for platform fallbacks.
 
-A compiler's first run may download its TeX bundle/packages. If network or installation fails, report the actual missing item and preserve the editable sources. Do not call a stale PDF a successful build. Do not weaken verification to bypass missing fonts or unsupported characters.
+## 3. Lint, generate, and compile
 
-## 3. Generate and compile
-
-For the fictional bundled example:
+Run static pre-flight checks first to catch syntax errors, unknown logo IDs, leftover placeholders, and overly dense single-page drafts in milliseconds:
 
 ```sh
-.venv/bin/python skills/latex-resume/scripts/build.py \
+./target/release/latex-resume lint --source private/candidate/resume.md --template classic
+```
+
+Then compile, verify, and render page PNGs in one in-process Rust call:
+
+```sh
+./target/release/latex-resume build \
   --source skills/latex-resume/assets/templates/example-zh.md \
+  --template classic --paper a4 --pages 1 \
   --output output/example-zh
 ```
 
-For personal work, use a private source path and output directory. Inspect the supported source format and template before adding structures; a purpose-built renderer is not a general Markdown engine. If new syntax is needed, update generation and expected-content handling together, then verify real output. Never delete unsupported content just to make compilation pass.
-
-Use a fresh or clearly identified output directory. Confirm process success and current file timestamps. A failed compiler can leave an older PDF in place. Compile custom TeX with the selected engine and asset paths, keep its log, and disable shell escape.
+Use a dedicated output directory outside the skill and source folders. Compilation runs with `--untrusted` (Tectonic) or `-no-shell-escape` (XeLaTeX) and automatically clears stale outputs from previous runs without touching unrelated files.
 
 ## 4. Check content and diagnostics
 
+`latex-resume build` automatically runs the pure-Rust `hayro` verifier and writes `verification.json` + `verification.extracted.txt`. For standalone/custom TeX projects, invoke `verify` directly:
+
 ```sh
-.venv/bin/python skills/latex-resume/scripts/verify.py \
-  --pdf output/example-zh/resume.pdf \
-  --expected output/example-zh/expected-text.txt \
-  --log output/example-zh/resume.log --pages 1
+./target/release/latex-resume verify \
+  --pdf output/custom/main.pdf \
+  --expected private/custom/expected-text.txt \
+  --log output/custom/main.log --pages 1 \
+  --report output/custom/verification.json \
+  --render output/custom/preview
 ```
 
-Expected content must come from the authoritative source, not be copied from the PDF being tested. Review verifier results and extraction differences. Whitespace normalization may be reasonable; omitted wording, changed digits, lost characters, or incorrect reading order need investigation. Keep punctuation and normalization rules visible rather than broadening them until any output passes.
-
-Check the log for overfull boxes, missing characters, font substitutions, and compile errors. Repair overflow and missing glyphs. Investigate underfull boxes and other warnings in context: some are visually harmless. A successful exit alone does not prove that all text is visible or correctly aligned. Text equality does not establish factual accuracy.
+Expected content must always derive from the authoritative source or independent transcription — never reverse-extracted from the candidate PDF. Do not weaken checks to hide missing characters, font substitutions, or overfull boxes.
 
 ## 5. Render and inspect every page
 
-Use the build/verifier's preview outputs when available, or render the complete PDF with Poppler:
+`latex-resume build` and `verify --render` rasterize every PDF page to `preview-1.png`, `preview-2.png`, ... in pure Rust (default 120 DPI; configurable via `--dpi`).
 
-```sh
-pdftoppm -scale-to 1800 -png output/example-zh/resume.pdf output/example-zh/page
-```
+Open **every** generated PNG with an image viewer and inspect:
+- Header alignment, contact line wrapping, and optional avatar framing
+- Section headings, rules/bands/accents, and spacing rhythm
+- Entry titles, roles, right-aligned muted dates, and bullet alignment
+- Long English/CJK mixed terms, icon baselines, page edges, and whitespace balance
 
-A Python PDF renderer such as PyMuPDF or pypdfium2 is a valid alternative when available. Do not use a first-page-only rendering option until the page count is confirmed. Open the actual generated images with the environment's image-viewing tool; creating images without looking at them is not visual review.
-
-Inspect titles and dates, contact lines, glyphs, icon baselines, list indentation, overlap, clipping, long English terms, page boundaries, and top/bottom whitespace. For reference reproduction, compare all corresponding pages. After the final correction, regenerate, rerun checks, and inspect the final images again.
-
-When compacting a resume, first remove authorized repetition, then tune local wrapping and entry widths, and only then adjust global spacing. Preserve legible type and margins. Short continuation lines can indicate awkward wrapping; a half-line fill heuristic can help compact single-column designs but is advisory, not a universal content gate. Do not invent claims or add filler solely to occupy whitespace.
+After any layout or content adjustment, rebuild, re-verify, and re-inspect the final PNGs.
 
 ## 6. Deliver the editable result
 
-Return clickable paths to the PDF, page previews, authoritative content, editable layout/TeX, and any needed assets or build instructions. Identify which source to edit for content versus style. Retain a concise private change record with factual sources and limitations, language synchronization status, page count, content/log checks, and visual-review result. Hashes can bind a verification record to exact source and PDF bytes when useful.
-
-State separately what was verified mechanically, what was visually inspected, and what facts still await user input. Do not claim visual completion when no image viewer was available. Local drafting does not authorize a website deployment, public upload, or distribution of a person's resume; perform publication only on an explicit request.
+Return clickable paths to the PDF, all rendered page PNGs, authoritative source (`resume.md` or `main.tex`), generated `resume.tex`, and `verification.json`. Report separately:
+1. **Mechanical checks** (character counts, page count, warnings, bounds)
+2. **Visual inspection** (which final pages were actually opened and reviewed)
+3. **Factual status** (evidence basis and open questions awaiting user input)
 
 ## Related reading
 
-- [Migration source notes (2026-10-18)](../../../docs/migration-source-notes-20261018.md): where the content-authority, no-hand-edited-TeX, and publish-then-verify rules came from, plus the platform-export comparison and template selection that preceded this reference.
+- [Migration source notes (2026-10-18)](../../../docs/migration-source-notes-20261018.md): origin of the content-authority, no-hand-edited-TeX, and verify-after-build rules.

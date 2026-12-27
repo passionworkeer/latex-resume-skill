@@ -31,7 +31,7 @@ Prefer flowing paragraphs and reusable entry macros so changing content reflows 
 
 ## Build and verify custom TeX
 
-Reuse `scripts/verify.py`; no separate image-to-TeX service is needed. Run dependency setup from the repository root as in the build workflow. The following example assumes `main.tex`, relative assets and independently reviewed `expected-text.txt` already exist in the project. Replace paths with absolute paths for the actual installation. Use a fresh build directory for each iteration so a failed compile cannot validate an old PDF:
+Reuse `latex-resume verify` (pure Rust `hayro` verifier + rasterizer); no separate image-to-TeX service or Python `.venv` is needed. Run dependency setup from the repository root as in the build workflow. The following example assumes `main.tex`, relative assets and independently reviewed `expected-text.txt` already exist in the project. Replace paths with absolute paths for the actual installation. Use a fresh build directory for each iteration so a failed compile cannot validate an old PDF:
 
 ```sh
 # From the reconstruction project directory; build-01 must be new.
@@ -44,9 +44,9 @@ mkdir build-01
 Check the compiler's exit status and require the current `build-01/main.pdf` and nonempty `main.log` before continuing. Run the verifier only after successful compilation:
 
 ```sh
-/absolute/repository/.venv/bin/python /absolute/skill/scripts/verify.py \
+/absolute/repository/target/release/latex-resume verify \
   --pdf build-01/main.pdf --expected expected-text.txt \
-  --log build-01/main.log --pages 1 \
+  --log build-01/main.log --pages 1 --forbid-raster-images \
   --report build-01/verification.json --render build-01/preview
 ```
 

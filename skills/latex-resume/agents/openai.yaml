@@ -1,4 +1,4 @@
 interface:
   display_name: "LaTeX Resume"
-  short_description: "Evidence-based resume editing and LaTeX PDF creation"
-  default_prompt: "Use $latex-resume to improve my resume and create an editable LaTeX source and verified PDF."
+  short_description: "Evidence-based resume editing, JD tailoring, and lightweight Rust-powered LaTeX PDF generation"
+  default_prompt: "Use $latex-resume to review my resume with evidence-based STAR/XYZ improvements, choose an appropriate template, and deliver editable LaTeX source with a verified PDF and inspected page previews."
