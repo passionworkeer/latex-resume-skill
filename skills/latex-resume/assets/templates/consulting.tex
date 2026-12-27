@@ -1,47 +1,46 @@
 % Project-authored design; shared macros retain sb2nov/resume and resume-chinese MIT notices.
-% Adapted from sb2nov/resume, commit 7b70fe14876f97180034787f2a7f661597416a17.
-% MIT, Sourabh Bajaj; complete notice: LICENSE.sb2nov.txt.
-% Adaptation: shared escaped Markdown macros, Noto CJK, A4 geometry, no custom content.
-% Common macro/font-loading lineage: zheyuye/resume-chinese (MIT), see LICENSE.txt.
+% Generated from skills/latex-resume/assets/templates/registry.json.
 % Fractional body sizes also reach minipage math struts; allow scalable CM sizes.
 \RequirePackage{fix-cm}
-\documentclass[a4paper,10pt]{article}
+\documentclass[%%PAPER_SIZE%%,10pt]{article}
 \usepackage{fontspec,xeCJK,xcolor,geometry,titlesec,enumitem,hyperref,graphicx}
 \setmainfont[Path=fonts/,Ligatures=NoCommon,Mapping=,BoldFont=NotoSansSC-Bold.ttf]{NotoSansSC-Regular.ttf}
 \setCJKmainfont[Path=fonts/,Ligatures=NoCommon,Mapping=,BoldFont=NotoSansSC-Bold.ttf]{NotoSansSC-Regular.ttf}
-\CJKsetecglue{}
+\CJKsetecglue{\hskip 0.14em plus 0.06em minus 0.04em}
 \geometry{left=16mm,right=16mm,top=12mm,bottom=12mm,noheadfoot}
 \definecolor{bodygray}{HTML}{262626}
 \definecolor{stronggray}{HTML}{273247}
+\definecolor{mutedgray}{HTML}{5E6778}
 \definecolor{linkblue}{HTML}{273247}
-\hypersetup{colorlinks=true,urlcolor=linkblue}
+\hypersetup{colorlinks=true,urlcolor=linkblue,pdfborder={0 0 0},pdftitle={%%PDF_TITLE%%},pdfauthor={%%PDF_AUTHOR%%},pdfcreator={latex-resume-skill}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \setlist[itemize]{topsep=0pt,itemsep=1.5pt,parsep=0pt,leftmargin=1.35em,label=\textbullet}
-\titleformat{\section}{\fontsize{12}{16}\selectfont\bfseries\color{stronggray}}{}{0em}{}[{\color{stronggray}\titlerule[0.8pt]\vspace{1.4pt}\titlerule[0.3pt]}]
+\titleformat{\section}{\fontsize{12}{16}\selectfont\bfseries\color{stronggray}}{}{0em}{}[{\color{stronggray}\titlerule[0.85pt]\vspace{1.3pt}{\color{stronggray!65}\titlerule[0.35pt]}}]
 \titlespacing*{\section}{0pt}{8pt}{4pt}
 \let\originaltextbf\textbf
 \renewcommand{\textbf}[1]{{\color{stronggray}\originaltextbf{#1}}}
 \newcommand{\resumename}[1]{{\centering\fontsize{24}{29}\selectfont\bfseries\color{stronggray}#1\par}\vspace{2pt}}
 \newcommand{\contact}[1]{{\centering #1\par}\vspace{2pt}}
 \newcommand{\resumeheader}[3][]{%
-  \if\relax\detokenize{#1}\relax
-    {\centering\fontsize{24}{29}\selectfont\bfseries\color{stronggray}#2\par}\vspace{2pt}%
-    \if\relax\detokenize{#3}\relax\else{\centering #3\par}\vspace{2pt}\fi%
-  \else
-    \noindent
-    \begin{minipage}[c]{\dimexpr\textwidth-2.8cm\relax}
-      {\fontsize{24}{29}\selectfont\bfseries\color{stronggray}#2\par}\vspace{3pt}%
-      \if\relax\detokenize{#3}\relax\else #3\par\fi%
-    \end{minipage}\hfill
-    \begin{minipage}[c]{2.5cm}
-      \raggedleft
-      \includegraphics[width=2.4cm,height=3.0cm,keepaspectratio]{#1}
-    \end{minipage}\par\vspace{4pt}%
-  \fi
+\if\relax\detokenize{#1}\relax
+{\centering\fontsize{24}{29}\selectfont\bfseries\color{stronggray}#2\par}\vspace{2pt}%
+\if\relax\detokenize{#3}\relax\else{\centering #3\par}\vspace{2pt}\fi%
+\else
+\noindent
+\begin{minipage}[c]{\dimexpr\textwidth-2.8cm\relax}
+\raggedright
+{\fontsize{24}{29}\selectfont\bfseries\color{stronggray}#2\par}\vspace{3pt}%
+\if\relax\detokenize{#3}\relax\else #3\par\fi%
+\end{minipage}\hfill
+\begin{minipage}[c]{2.5cm}
+\raggedleft
+{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{stronggray!20}{white}{\includegraphics[width=2.4cm,height=3.0cm,keepaspectratio]{#1}}}
+\end{minipage}\par\vspace{4pt}%
+\fi
 }
-\newcommand{\entry}[3]{\par\vspace{4pt}\noindent\textbf{#1}\enspace #2\hfill #3\par\nopagebreak}
+\newcommand{\entry}[3]{\par\vspace{4.5pt}\noindent\textbf{#1}\enspace #2\hfill {\color{mutedgray}#3}\par\nopagebreak}
 \newcommand{\resumeicon}[2][10.5]{\raisebox{-1.5pt}{\includegraphics[height=#1pt,width=\dimexpr #1pt*8/3\relax,keepaspectratio]{logos/#2.pdf}}\hspace{3pt}}
 \hyphenpenalty=10000
 \exhyphenpenalty=10000
