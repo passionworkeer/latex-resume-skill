@@ -1,0 +1,21 @@
+[package]
+name = "latex-resume"
+version = "0.7.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+description = "Lightweight pure-Rust core for evidence-based LaTeX resume generation, PDF verification, rasterization, and local visual preview."
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+svg2pdf = { version = "0.13", default-features = false }
+roxmltree = "0.20"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
