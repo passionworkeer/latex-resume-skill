@@ -4,11 +4,17 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+use latex_resume::build::{
+    BuildOptions, DEFAULT_BUILD_TIMEOUT_SECS, DEFAULT_PREVIEW_DPI, DEFAULT_TECTONIC_BUNDLE,
+    EngineChoice, build_resume,
+};
 use latex_resume::init::init_workspace;
 use latex_resume::logos::{add_custom_logo, known_logo_ids, load_catalogue};
-use latex_resume::markdown::lint_markdown;
+use latex_resume::markdown::{convert_markdown, lint_markdown};
+use latex_resume::setup::{diagnose, ensure_engine, ensure_fonts, fetch_school_logos};
 use latex_resume::skill::resolve_skill_dir;
 use latex_resume::templates::{PaperSize, get_template, load_registry, sync_template_files};
+use latex_resume::verify::{render_pdf_thumbnail, render_pdf_to_pngs, verify_pdf};
 
 #[derive(Parser)]
 #[command(
@@ -27,6 +33,24 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Diagnose environment readiness (engine, fonts, templates, logos) as JSON
+    Doctor {
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+    },
+
+    /// Install/verify portable Tectonic engine and prepare static Noto Sans SC fonts in pure Rust
+    Setup {
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+        /// Read-only dependency check (alias for doctor)
+        #[arg(long)]
+        check: bool,
+        /// Only prepare fonts
+        #[arg(long, hide = true)]
+        fonts_only: bool,
+    },
+
     /// Scaffold a private resume workspace with starter Markdown and STAR/XYZ evidence ledger
     Init {
         /// Target workspace directory (recommended under private/)
@@ -55,6 +79,59 @@ enum Commands {
         paper: String,
     },
 
+    /// Compile Markdown resume into LaTeX, PDF, verification report, and PNG previews
+    Build {
+        #[arg(long)]
+        source: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+        #[arg(long, default_value = "auto")]
+        engine: String,
+        #[arg(long, default_value_t = 1)]
+        pages: usize,
+        #[arg(long, default_value_t = 10.5)]
+        font_size: f64,
+        #[arg(long, default_value = "classic")]
+        template: String,
+        #[arg(long, default_value = "a4")]
+        paper: String,
+        #[arg(long)]
+        avatar: Option<PathBuf>,
+        #[arg(long)]
+        only_cached: bool,
+        #[arg(long, default_value = DEFAULT_TECTONIC_BUNDLE)]
+        bundle: String,
+        #[arg(long, default_value_t = DEFAULT_PREVIEW_DPI)]
+        dpi: f32,
+        #[arg(long, default_value_t = DEFAULT_BUILD_TIMEOUT_SECS)]
+        timeout: u64,
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+    },
+
+    /// Verify a compiled PDF against expected text, page count, glyph bounds, and TeX log; render PNGs
+    Verify {
+        #[arg(long)]
+        pdf: PathBuf,
+        #[arg(long, conflicts_with = "source")]
+        expected: Option<PathBuf>,
+        #[arg(long, conflicts_with = "expected")]
+        source: Option<PathBuf>,
+        #[arg(long, default_value_t = 1)]
+        pages: usize,
+        #[arg(long)]
+        log: Option<PathBuf>,
+        #[arg(long)]
+        report: Option<PathBuf>,
+        #[arg(long)]
+        render: Option<PathBuf>,
+        #[arg(long, default_value_t = DEFAULT_PREVIEW_DPI)]
+        dpi: f32,
+        /// Fail if the PDF contains any embedded raster images (used for image-reconstruction verification)
+        #[arg(long)]
+        forbid_raster_images: bool,
+    },
+
     /// List registered resume templates (text or JSON)
     Templates {
         #[arg(long)]
@@ -81,8 +158,26 @@ enum Commands {
         name: Option<String>,
     },
 
+    /// Download optional pinned Chinese university SVGs into ignored assets/logos/local/
+    FetchSchoolLogos {
+        #[arg(long, conflicts_with = "all")]
+        school: Option<String>,
+        #[arg(long, conflicts_with = "school")]
+        all: bool,
+    },
+
     /// Regenerate all assets/templates/*.tex files from assets/templates/registry.json
     SyncTemplates,
+
+    /// Render page 1 of a PDF to a fixed-width PNG thumbnail
+    Thumbnail {
+        #[arg(long)]
+        pdf: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+        #[arg(long, default_value_t = 320.0)]
+        width: f32,
+    },
 }
 
 fn run() -> Result<i32, String> {
@@ -90,6 +185,40 @@ fn run() -> Result<i32, String> {
     let skill_dir = resolve_skill_dir(cli.skill_dir.as_deref())?;
 
     match cli.command {
+        Commands::Doctor { workspace } => {
+            let ws = workspace.canonicalize().unwrap_or(workspace);
+            let report = diagnose(&skill_dir, &ws);
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            Ok(if report.ready { 0 } else { 1 })
+        }
+        Commands::Setup {
+            workspace,
+            check,
+            fonts_only,
+        } => {
+            fs::create_dir_all(&workspace)
+                .map_err(|e| format!("Failed creating workspace: {e}"))?;
+            let ws = workspace
+                .canonicalize()
+                .map_err(|e| format!("Failed resolving workspace: {e}"))?;
+            if check {
+                let report = diagnose(&skill_dir, &ws);
+                println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                return Ok(if report.ready { 0 } else { 1 });
+            }
+            if fonts_only {
+                ensure_fonts(&skill_dir, &ws)?;
+                return Ok(0);
+            }
+            let engine_path = ensure_engine(&skill_dir, &ws)?;
+            eprintln!("TeX engine ready: {}", engine_path.display());
+            ensure_fonts(&skill_dir, &ws)?;
+            println!(
+                "Ready. Pure-Rust core active (zero Python/.venv/PyMuPDF). Engine: {}",
+                engine_path.display()
+            );
+            Ok(0)
+        }
         Commands::Init {
             dir,
             lang,
@@ -105,7 +234,7 @@ fn run() -> Result<i32, String> {
                     "workspace": dir.to_string_lossy(),
                     "template": template,
                     "paper": paper.name(),
-                    "files": created.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>(),
+                    "files": created.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>()
                 }))
                 .unwrap()
             );
@@ -117,14 +246,99 @@ fn run() -> Result<i32, String> {
             font_size,
             paper,
         } => {
-            let paper = PaperSize::parse(&paper)?;
-            let tpl = get_template(&skill_dir, &template)?;
-            let logos = known_logo_ids(&skill_dir)?;
-            let content = fs::read_to_string(&source)
+            let text = fs::read_to_string(&source)
                 .map_err(|e| format!("Failed reading {}: {e}", source.display()))?;
-            let report = lint_markdown(&content, &tpl, font_size, paper, &logos);
+            let tpl = get_template(&skill_dir, &template)?;
+            let paper = PaperSize::parse(&paper)?;
+            let logos = known_logo_ids(&skill_dir)?;
+            let report = lint_markdown(&text, &tpl, font_size, paper, &logos);
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             Ok(if report.valid { 0 } else { 1 })
+        }
+        Commands::Build {
+            source,
+            output,
+            engine,
+            pages,
+            font_size,
+            template,
+            paper,
+            avatar,
+            only_cached,
+            bundle,
+            dpi,
+            timeout,
+            workspace,
+        } => {
+            let ws = workspace.canonicalize().unwrap_or(workspace);
+            let opts = BuildOptions {
+                skill_dir,
+                workspace: ws,
+                source,
+                output,
+                engine: EngineChoice::parse(&engine)?,
+                pages,
+                font_size,
+                template_id: template,
+                paper: PaperSize::parse(&paper)?,
+                avatar,
+                only_cached,
+                bundle,
+                dpi,
+                timeout_secs: timeout,
+            };
+            let outcome = build_resume(&opts)?;
+            println!("{}", serde_json::to_string_pretty(&outcome.report).unwrap());
+            Ok(if outcome.report.passed { 0 } else { 1 })
+        }
+        Commands::Verify {
+            pdf,
+            expected,
+            source,
+            pages,
+            log,
+            report,
+            render,
+            dpi,
+            forbid_raster_images,
+        } => {
+            let expected_text = if let Some(src_path) = source {
+                let raw = fs::read_to_string(&src_path)
+                    .map_err(|e| format!("Failed reading source: {e}"))?;
+                let tpl = get_template(&skill_dir, "classic")?;
+                let logos = known_logo_ids(&skill_dir)?;
+                convert_markdown(&raw, &tpl, 10.5, PaperSize::A4, None, &logos)?.expected_text
+            } else if let Some(exp_path) = expected {
+                fs::read_to_string(&exp_path)
+                    .map_err(|e| format!("Failed reading expected text: {e}"))?
+            } else {
+                return Err("Provide either --expected or --source".to_string());
+            };
+
+            let (mut rep, actual) = verify_pdf(&pdf, &expected_text, pages, log.as_deref())?;
+            if forbid_raster_images && rep.embedded_raster_images > 0 {
+                rep.passed = false;
+            }
+            if let Some(prefix) = render {
+                let pngs = render_pdf_to_pngs(&pdf, &prefix, dpi)?;
+                rep.previews = Some(
+                    pngs.iter()
+                        .map(|p| p.to_string_lossy().to_string())
+                        .collect(),
+                );
+            }
+            let target = report.unwrap_or_else(|| pdf.with_extension("verification.json"));
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("Failed creating report dir: {e}"))?;
+            }
+            let json = serde_json::to_string_pretty(&rep).unwrap();
+            fs::write(&target, format!("{json}\n"))
+                .map_err(|e| format!("Failed writing report: {e}"))?;
+            fs::write(target.with_extension("extracted.txt"), &actual)
+                .map_err(|e| format!("Failed writing extracted text: {e}"))?;
+            println!("{json}");
+            Ok(if rep.passed { 0 } else { 1 })
         }
         Commands::Templates { json, category } => {
             let mut list = load_registry(&skill_dir)?;
@@ -183,9 +397,19 @@ fn run() -> Result<i32, String> {
             println!("You can now use ![logo:{slug}] in your resume Markdown.");
             Ok(0)
         }
+        Commands::FetchSchoolLogos { school, all } => {
+            let (ok, failed) = fetch_school_logos(&skill_dir, school.as_deref(), all)?;
+            println!("{ok} local schools downloaded; {failed} rejected or failed.");
+            Ok(0)
+        }
         Commands::SyncTemplates => {
             let count = sync_template_files(&skill_dir)?;
             println!("Synced {count} LaTeX template files from registry.json.");
+            Ok(0)
+        }
+        Commands::Thumbnail { pdf, output, width } => {
+            render_pdf_thumbnail(&pdf, &output, width)?;
+            println!("Rendered thumbnail: {}", output.display());
             Ok(0)
         }
     }
@@ -194,8 +418,8 @@ fn run() -> Result<i32, String> {
 fn main() -> ExitCode {
     match run() {
         Ok(code) => ExitCode::from(code as u8),
-        Err(err) => {
-            eprintln!("Error: {err}");
+        Err(msg) => {
+            eprintln!("Error: {msg}");
             ExitCode::from(1)
         }
     }

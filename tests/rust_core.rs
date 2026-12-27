@@ -1,7 +1,10 @@
 use std::collections::HashSet;
-use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use latex_resume::build::{clear_previous_results, run_command_bounded};
+use latex_resume::fonts::{PRESERVED_ALIAS_CODEPOINTS, instantiate_static_ttf};
 use latex_resume::init::init_workspace;
 use latex_resume::logos::{
     add_custom_logo, known_logo_ids, load_catalogue, normalize_svg, prepare_logos,
@@ -9,6 +12,7 @@ use latex_resume::logos::{
 };
 use latex_resume::markdown::{convert_markdown, lint_markdown, parse_inline, validate_font_size};
 use latex_resume::templates::{PaperSize, column_split, get_template, load_registry};
+use latex_resume::verify::{compare_text, scan_tex_log_warnings, verify_pdf};
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -221,10 +225,8 @@ fn logos_catalogue_security_svg2pdf_and_custom_install() {
         assert_eq!(sha256_hex(&raw), entry.sha256, "hash mismatch for {slug}");
         validate_svg(&raw).unwrap();
         let pdf_bytes = svg_to_pdf_bytes(&raw).unwrap();
-        assert!(
-            pdf_bytes.starts_with(b"%PDF-"),
-            "invalid PDF header for {slug}"
-        );
+        let parsed = hayro_syntax::Pdf::new(Arc::new(pdf_bytes)).unwrap();
+        assert_eq!(parsed.pages().len(), 1);
     }
 
     for evil in [
@@ -282,6 +284,55 @@ fn logos_catalogue_security_svg2pdf_and_custom_install() {
 }
 
 #[test]
+fn verification_compare_logs_and_cleanup_guards() {
+    assert!(compare_text("中文 A\nB", "中文 • A B").exact_text_match);
+    assert!(!compare_text("中文 A B", "中文 A-B").exact_text_match);
+    assert!(!compare_text("中文 A B", "中文 A").exact_text_match);
+
+    for warn in [
+        "Missing character: There is no glyph",
+        "LaTeX Font Warning: shape substituted",
+        r"Overfull \hbox (3pt too wide)",
+        r"Overfull \vbox (2pt too high)",
+    ] {
+        assert_eq!(scan_tex_log_warnings(warn), vec![warn.to_string()]);
+    }
+    assert!(scan_tex_log_warnings("Compilation completed cleanly").is_empty());
+
+    for (pdf_name, expected_chars) in [
+        ("example-zh.pdf", 743usize),
+        ("example-en.pdf", 789usize),
+        ("example-logos.pdf", 164usize),
+    ] {
+        let pdf_path = repo_root().join("examples").join(pdf_name);
+        let (rep, _) = verify_pdf(&pdf_path, "", 1, None).unwrap();
+        assert_eq!(rep.page_count, 1);
+        assert_eq!(rep.actual_characters, expected_chars);
+        assert!(rep.out_of_page_glyphs.is_empty());
+        assert!(!rep.log_checked);
+        assert!(!rep.passed);
+    }
+
+    let tmp = TempGuard(temp_dir("cleanup"));
+    for name in [
+        "resume.pdf",
+        "resume.log",
+        "preview-1.png",
+        "avatar.png",
+        "notes.txt",
+        "preview-custom.png",
+    ] {
+        std::fs::write(tmp.0.join(name), "x").unwrap();
+    }
+    clear_previous_results(&tmp.0, &tmp.0.join("input.md")).unwrap();
+    assert!(!tmp.0.join("resume.pdf").exists());
+    assert!(!tmp.0.join("preview-1.png").exists());
+    assert!(!tmp.0.join("avatar.png").exists());
+    assert!(tmp.0.join("notes.txt").exists());
+    assert!(tmp.0.join("preview-custom.png").exists());
+}
+
+#[test]
 fn init_workspace_creates_expected_scaffold_and_refuses_overwrite() {
     let tmp = TempGuard(temp_dir("init"));
     let ws = tmp.0.join("my-resume");
@@ -298,4 +349,41 @@ fn init_workspace_creates_expected_scaffold_and_refuses_overwrite() {
     assert!(ws.join("evidence.md").is_file());
     assert!(ws.join("editor-settings.json").is_file());
     assert!(init_workspace(&skill_dir(), &ws, "zh", "classic", PaperSize::A4).is_err());
+}
+
+#[test]
+fn font_instancing_preserves_distinct_punctuation_aliases() {
+    let mut vf_candidates = vec![repo_root().join(".cache/NotoSansSC-Variable.ttf")];
+    if let Some(custom) = std::env::var_os("LATEX_RESUME_TEST_VF") {
+        vf_candidates.insert(0, PathBuf::from(custom));
+    }
+    let Some(vf_path) = vf_candidates.into_iter().find(|p| p.is_file()) else {
+        return;
+    };
+    let vf_bytes = std::fs::read(&vf_path).unwrap();
+    let reg = instantiate_static_ttf(&vf_bytes, Some(400.0), "Regular").unwrap();
+    let font = read_fonts::FontRef::new(&reg).unwrap();
+    let cmap = skrifa::MetadataProvider::charmap(&font);
+    let mut gids = HashSet::new();
+    for &cp in PRESERVED_ALIAS_CODEPOINTS {
+        let gid = cmap
+            .map(cp)
+            .expect("preserved punctuation codepoint mapped");
+        assert!(gids.insert(gid), "duplicate GID for U+{cp:04X}");
+    }
+    assert_eq!(gids.len(), PRESERVED_ALIAS_CODEPOINTS.len());
+}
+
+#[cfg(unix)]
+#[test]
+fn bounded_runner_kills_timed_out_process_group() {
+    let tmp = TempGuard(temp_dir("timeout"));
+    let res = run_command_bounded(
+        Path::new("/bin/sh"),
+        &["-c".to_string(), "sleep 30".to_string()],
+        &tmp.0,
+        Duration::from_millis(200),
+    )
+    .unwrap();
+    assert!(res.timed_out);
 }
