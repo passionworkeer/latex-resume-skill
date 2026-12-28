@@ -19,7 +19,7 @@ hayro-cmap = "0.1"
 hayro-interpret = { version = "0.10", default-features = false, features = ["embed-cmaps"] }
 hayro-syntax = "0.10"
 svg2pdf = { version = "0.13", default-features = false }
-roxmltree = "0.20"
+roxmltree = "0.21"
 kurbo = "0.13"
 png = "0.18"
 zune-jpeg = "0.5"
