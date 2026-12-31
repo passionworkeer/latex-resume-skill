@@ -1,6 +1,6 @@
 # v0.5 可视化编辑方案
 
-用户希望直接修改简历上的文字，隐藏 Markdown 标记，保留 LaTeX 的版式、分页和输出。此次复用 [Tiptap Core / StarterKit 3.32.0](https://github.com/ueberdosis/tiptap)，MIT，底层为 ProseMirror；没有采用付费扩展或云服务。原 ByteMD Markdown 编辑器已移除。依赖精确锁定并生成完整第三方许可证文件。
+用户希望直接修改简历上的文字，隐藏 Markdown 标记，保留 LaTeX 的版式、分页和输出。此次复用 [Tiptap Core / StarterKit 3.35.3](https://github.com/ueberdosis/tiptap)，MIT，底层为 ProseMirror；没有采用付费扩展或云服务。原 ByteMD Markdown 编辑器已移除。依赖精确锁定并生成完整第三方许可证文件。
 
 Tiptap 提供成熟的选区、撤销/重做、加粗和输入能力。参考其官方 [TextStyle](https://tiptap.dev/docs/editor/extensions/marks/text-style) / [FontSize](https://tiptap.dev/docs/editor/extensions/functionality/fontsize) 模型，本项目定义受限字号 mark 与 logo atom、三字段经历节点，匹配实际支持的 LaTeX 格式。转换模块独立验证，避免任意 HTML 被静默丢弃。粘贴使用纯文本；未支持的导入格式明确报错，原稿保持不变。中文输入过程中不重建编辑器，组合输入未结束时推迟编译。
 

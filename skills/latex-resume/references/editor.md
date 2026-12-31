@@ -1,6 +1,6 @@
 # 本地可视化简历编辑器
 
-可视化编辑内核复用 MIT 许可的 Tiptap 3.32.0，前端已预打包，终端使用者无需安装 Node；后端服务与构建、SVG 矢量转换、PDF 验证、PNG 渲染全部运行在单一轻量级纯 Rust 进程（`latex-resume preview`）内，无需 Python `.venv`、无需 `PyMuPDF`、不再多层拉起子进程。
+可视化编辑内核复用 MIT 许可的 Tiptap 3.35.3，前端已预打包，终端使用者无需安装 Node；后端服务与构建、SVG 矢量转换、PDF 验证、PNG 渲染全部运行在单一轻量级纯 Rust 进程（`latex-resume preview`）内，无需 Python `.venv`、无需 `PyMuPDF`、不再多层拉起子进程。
 
 ## 启动
 
