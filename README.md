@@ -135,7 +135,7 @@ Windows PowerShell 将 `./target/release/latex-resume` 替换为 `.\target\relea
 ./target/release/latex-resume preview --workspace private/editor
 ```
 
-命令在 `127.0.0.1:8765` 启动纯 Rust 本地服务，并自动通过系统默认外部浏览器打开基于 Tiptap 3.32.0 的可视化编辑器（前端已预打包，无需 Node）：
+命令在 `127.0.0.1:8765` 启动纯 Rust 本地服务，并自动通过系统默认外部浏览器打开基于 Tiptap 3.35.3 的可视化编辑器（前端已预打包，无需 Node）：
 
 - 左侧直接点击文字编辑，支持撤销/重做、加粗、超链接、局部字号（8–32 pt）、全文字号（8–18 pt）、A4 / US Letter 纸张切换与 20 套模板即时切换。
 - 支持搜索插入内置 28 个公司/技术 SVG、15 所高校校徽以及 `assets/logos/custom/` 自定义图标，点击即可按 0.5 pt 步进调整 8–48 pt 尺寸。

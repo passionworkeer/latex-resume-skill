@@ -37,7 +37,7 @@ Select the workflow that matches the user's request (combine modes when needed):
 4. **Lint before compiling (`lint`)**: Run `latex-resume lint --source private/<name>/resume.md` to catch syntax errors, unknown logo IDs, leftover placeholders, and high character density before invoking TeX.
 5. **Compile & verify (`build` / `preview`)**:
    - CLI build: `latex-resume build --source <md> --output <dir> --template <id> --paper a4|letter --pages <n>`
-   - Visual editing: `latex-resume preview --workspace private/editor` (opens the bundled Tiptap 3.32.0 editor in the system default external browser; 650ms idle auto-save and in-process Rust build/verify/render).
+   - Visual editing: `latex-resume preview --workspace private/editor` (opens the bundled Tiptap 3.35.3 editor in the system default external browser; 650ms idle auto-save and in-process Rust build/verify/render).
 6. **Inspect every page & deliver**: Open every generated `preview-*.png` with an image viewer to check alignment, overlap, clipping, orphan lines, and visual hierarchy. Re-verify after the final edit.
 
 ## Non-negotiable working rules
