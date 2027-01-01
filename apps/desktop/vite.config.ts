@@ -25,7 +25,10 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
-    rollupOptions: {
+    // Preserve the existing light/dark CSS output across the Vite 8 migration.
+    cssMinify: 'esbuild',
+    license: { fileName: 'third-party-licenses.json' },
+    rolldownOptions: {
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;

@@ -78,6 +78,7 @@ git checkout -b feat/your-topic upstream/main
 1. **隐私与虚构样例**：严禁在公开提交、Issue 截图、测试或 `examples/` 中包含任何真实个人简历、姓名、联系方式、照片或私有项目数据。所有私有资料仅放在 `.gitignore` 覆盖的 `private/` 或 `output/`。
 2. **许可证清洁**：
    - 本仓库原创代码采用 MIT License；新增依赖必须为宽松开源许可（MIT / Apache-2.0 / BSD / ISC / Zlib），**禁止重新引入 GPL / AGPL（如 PyMuPDF）或 `UNLICENSED` 包**。
+   - 桌面端仅允许 Vite 间接引入的 Lightning CSS 及其平台绑定（MPL-2.0）作为构建工具例外。不得将其源码、原生模块或 `node_modules` 随应用分发。升级后运行 `npm run build` 并核对 [第三方声明](THIRD_PARTY_NOTICES.md)。
    - 新增字体、SVG 图标或参考模板必须提供可核验的固定来源、SHA-256 与上游许可文件，并在 `THIRD_PARTY_NOTICES.md` 及对应目录登记。
 3. **LaTeX 权威性与安全边界**：
    - LaTeX（Tectonic / XeLaTeX）始终是最终 PDF 的唯一排版来源，禁止跳过 TeX 用 HTML/截图直接冒充成品。
@@ -148,6 +149,6 @@ git checkout -b feat/your-topic upstream/main
 
 1. **Open an Issue / RFC first** for architectural changes, breaking updates, or new templates.
 2. **Fork** the repo, branch from `upstream/main`, and write atomic **Conventional Commits** (`feat`, `fix`, `refactor`, `docs`, `test`, `ci`).
-3. **Never commit personal resume data** or non-permissive (`GPL`/`AGPL`/`UNLICENSED`) dependencies; preserve upstream licenses in `THIRD_PARTY_NOTICES.md`.
+3. **Never commit personal resume data** or non-permissive (`GPL`/`AGPL`/`UNLICENSED`) dependencies; preserve upstream licenses in `THIRD_PARTY_NOTICES.md`. The only build-tool exception is Vite’s Lightning CSS and its platform bindings (MPL-2.0), which must stay out of the shipped app.
 4. **Run all local checks** (Rust clippy/tests, Node editor build/tests, Python shim tests, template sync diff check, and visual PNG review) before opening a PR referencing `Closes #<id>`.
 5. All PRs require passing 3-platform CI (Linux, macOS, Windows) and maintainer review approval.

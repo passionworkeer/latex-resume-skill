@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- 桌面端改用 Vite 8 与 React 插件 6，源码构建要求 Node 22.12+。构建时生成前端依赖许可清单，并检查 Lightning CSS 不进入桌面分发资源。
 - 同步可视化编辑器和桌面端的 Tiptap 至 3.35.3，用 esbuild 0.28.2 重新打包内置编辑器并更新第三方声明。
 - 桌面端升级至 TypeScript 7.1.2 和 lucide-react 1.96.0，加载 Vite 客户端类型以检查样式导入。Dependabot 将 Vite 与 React 插件放在同一组检查。
 

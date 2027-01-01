@@ -21,7 +21,7 @@
 - **个人资料中心双向关联与精选引用**：支持拖拽导入原始简历 PDF、项目复盘、目标 JD 与矢量素材，支持全文/标签筛选、简历-资料双向关联徽标跳转、内联备注/标签编辑，以及按段落精选摘录直接追加至 `evidence.md`。
 - **现代化工作台体验**：支持浅色 / 深色 / 跟随系统主题、模板抽屉结构化度量标签与栏数筛选、可拖拽/键盘调节双栏宽度、全屏 PDF 灯箱目视检查、一键复制脱敏 `Doctor` 环境诊断报告，以及 `Cmd/Ctrl+S` / `Shift+S` / `K` 快捷键。
 
-从源码运行或打包桌面端（需 Rust 1.94+ 与 Node 22+；Linux 另需 `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev`）：
+从源码运行或打包桌面端（需 Rust 1.94+ 与 Node 22.12+；Linux 另需 `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev`）：
 
 ```bash
 cd apps/desktop
@@ -35,7 +35,7 @@ npm run tauri:build    # 构建当前平台原生安装包 (.dmg/.app, .exe/.msi
 | 维度 | 旧版 Python 栈 (v0.6) | 新版纯 Rust 核心 (v0.7) |
 | --- | --- | --- |
 | 运行时依赖 | Python `.venv` + `PyMuPDF` + `pdfplumber` + `fontTools`（~200 MB） | 单一轻量原生二进制 `latex-resume`（数 MB，零 `.venv` / 零 `pip`） |
-| 许可证合规 | 依赖 AGPL-3.0 `PyMuPDF` | 100% 宽松许可（MIT / Apache-2.0：`hayro`、`svg2pdf`、`skrifa`、`tiny_http`） |
+| 许可证合规 | 依赖 AGPL-3.0 `PyMuPDF` | Rust 核心依赖使用宽松许可（MIT / Apache-2.0：`hayro`、`svg2pdf`、`skrifa`、`tiny_http`） |
 | 预览编译链路 | 编辑器 → `preview.py` → `build.py` → `tectonic` → `verify.py`（4 层进程） | Rust 进程内直接解析 Markdown、转 SVG、校验 PDF、光栅化 PNG（仅调用 TeX 引擎） |
 | PDF 验证与渲染 | `pdfplumber` + `PyMuPDF` / `pdftoppm` | 纯 Rust `hayro` / `hayro-interpret`（~40–130 ms 完成全文提取、字形边界与 PNG 渲染） |
 | 模板与工作流 | 20 份 regex 拼装 `.tex` + 运行时正则反查 | 单一声明式 `registry.json` + `sync-templates` + `init` / `lint` / `doctor` |
